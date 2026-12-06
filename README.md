@@ -9,13 +9,13 @@
 [![scikit--learn](https://img.shields.io/badge/scikit--learn-ML-F7931E.svg)](https://scikit-learn.org/)
 [![MLflow](https://img.shields.io/badge/MLflow-Tracking-0194E2.svg)](https://mlflow.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](https://www.docker.com/)
-[![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](#-license)
+[![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 
 ---
 
 ## Overview
 
-![alt](images/painel_dashboard.png)
+![Industrial Motor Risk Predictor Dashboard](images/painel_dashboard.png)
 
 Unplanned downtime is one of the most expensive problems in industrial production, and motor failure is one of its most common causes. This project implements a complete ML pipeline, from raw sensor data to a deployed prediction service, that classifies an electric motor's operational risk level (`normal`, `low`, `moderate`, `high`) from four readings: **voltage, current, temperature, and vibration**.
 
@@ -110,6 +110,7 @@ Interactive docs available at `/docs` (Swagger UI) once the service is running.
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml              # Lint + Docker build + API smoke test
+│       ├── deploy.yml          # Container image publish to GHCR
 │       └── train.yml           # Training pipeline (auto on params change)
 ├── data/
 │   └── industrial_motor_sensor_data_8000.csv
@@ -178,6 +179,6 @@ For detailed workflow instructions, see [`docs/MLOPS.md`](docs/MLOPS.md).
 - Voltage and current currently contribute less to the decision than physical intuition might suggest; worth revisiting once real-world data is available.
 - Planned: validation against live production data, model monitoring & drift detection, request logging and authentication on the API.
 
-## 📄 License
+## License
 
-MIT — update if a different license applies to your project.
+Licensed under the [MIT License](LICENSE).
