@@ -8,6 +8,8 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-API-009688.svg)](https://fastapi.tiangolo.com/)
 [![scikit--learn](https://img.shields.io/badge/scikit--learn-ML-F7931E.svg)](https://scikit-learn.org/)
 [![MLflow](https://img.shields.io/badge/MLflow-Tracking-0194E2.svg)](https://mlflow.org/)
+[![Prometheus](https://img.shields.io/badge/Prometheus-Metrics-E6522C.svg)](https://prometheus.io/)
+[![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800.svg)](https://grafana.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](https://www.docker.com/)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 
@@ -29,8 +31,10 @@ flowchart LR
     B --> C["Model Training & Benchmarking"]
     C --> D["MLflow Tracking"]
     D --> E["Random Forest (Production Model)"]
-    E --> F["FastAPI · /predict"]
+    E --> F["FastAPI · /predict & /metrics"]
     F --> G["Streamlit Dashboard"]
+    F --> H["Prometheus"]
+    H --> I["Grafana Observability"]
 ```
 
 ## Dataset
@@ -129,10 +133,17 @@ Interactive docs available at `/docs` (Swagger UI) once the service is running.
 │   └── train.py               # Multi-model training with MLflow
 ├── dashboard/
 │   └── app.py                 # Streamlit dashboard
+├── monitoring/
+│   ├── prometheus.yml         # Prometheus scrape config
+│   └── grafana/               # Auto-provisioned datasource & ML dashboard
+├── tests/
+│   ├── test_api.py            # FastAPI contract, validation & metrics tests
+│   └── test_train.py          # Multi-model training & MLflow tests
 ├── params.yaml                # Centralized hyperparameters
-├── docker-compose.yml         # MLflow + API + Dashboard + Training
+├── docker-compose.yml         # MLflow + API + Dashboard + Prometheus + Grafana + Training
 ├── Dockerfile
 ├── requirements.txt
+├── requirements-test.txt
 └── README.md
 ```
 
@@ -140,13 +151,16 @@ Interactive docs available at `/docs` (Swagger UI) once the service is running.
 
 **With Docker (recommended):**
 ```bash
-# Full stack (MLflow + API + Dashboard)
+# Full stack (MLflow + API + Dashboard + Prometheus + Grafana)
 docker compose up -d
 
 # Access points:
-# MLflow UI:  http://localhost:5000
-# API docs:   http://localhost:8000/docs
-# Dashboard:  http://localhost:8501
+# MLflow UI:   http://localhost:5000
+# API docs:    http://localhost:8000/docs
+# API metrics: http://localhost:8000/metrics
+# Dashboard:   http://localhost:8501
+# Prometheus:  http://localhost:9090
+# Grafana:     http://localhost:3000 (admin / admin)
 ```
 
 **Run a training experiment:**
@@ -163,15 +177,23 @@ pip install -r requirements.txt
 uvicorn src.api.main:app --reload
 ```
 
-## MLOps
+## MLOps & Observability
 
-The project uses **MLflow** for experiment tracking and **GitHub Actions** for CI/CD:
+The project uses **MLflow** for experiment tracking, **Prometheus + Grafana** for runtime observability, and **GitHub Actions** for CI/CD:
 
-- **Experiment Tracking:** All 4 models are trained and logged (params, metrics, artifacts) as separate MLflow runs for comparison
-- **CI Pipeline:** Lint (flake8 + isort) → Docker build → API smoke test on every push/PR
-- **Training Pipeline:** Auto-triggers when `params.yaml` or `src/train.py` changes; posts a metrics comparison table as PR comment
+- **Experiment Tracking:** All 4 models are trained and logged (params, metrics, artifacts) as separate MLflow runs for comparison.
+- **Runtime Observability:** FastAPI exposes `/health`, structured JSON logs (with `risk`, sensor inputs, and `latency_ms`), and Prometheus `/metrics` tracking HTTP request rate/latency alongside domain ML metrics (`motor_predictions_total{risk}`, `motor_prediction_inference_seconds`, `motor_sensor_temperature_celsius`, `motor_sensor_vibration_mms`) visualized in an auto-provisioned Grafana dashboard.
+- **CI Pipeline:** Lint (`flake8` + `isort`) → `pytest` suite with coverage → Docker build → `/health`, `/predict`, and `/metrics` smoke test on every push/PR.
+- **Training Pipeline:** Auto-triggers when `params.yaml` or `src/train.py` changes; posts a metrics comparison table as PR comment.
 
 For detailed workflow instructions, see [`docs/MLOPS.md`](docs/MLOPS.md).
+
+## Testing
+
+```bash
+pip install -r requirements-test.txt
+pytest --cov=src --cov-report=term-missing
+```
 
 ## Limitations & Next Steps
 

@@ -1,0 +1,94 @@
+{
+  "uid": "motor-risk-observability",
+  "title": "Industrial Motor Risk Predictor - ML & API Observability",
+  "tags": ["mlops", "fastapi", "prometheus", "motor-risk"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Total Predictions by Risk Class",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (risk) (motor_predictions_total)",
+          "legendFormat": "{{risk}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Model Inference Latency (p50 & p95)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(motor_prediction_inference_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(motor_prediction_inference_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "High-Risk Prediction Share (%)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit" } },
+      "targets": [
+        {
+          "expr": "sum(motor_predictions_total{risk=\"high\"}) / clamp_min(sum(motor_predictions_total), 1)",
+          "legendFormat": "High Risk Ratio",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "HTTP Request Rate (/predict)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" } },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(http_requests_total{handler=\"/predict\"}[1m]))",
+          "legendFormat": "HTTP {{status}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Live Sensor Input Means (Temp & Vibration)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "rate(motor_sensor_temperature_celsius_sum[5m]) / clamp_min(rate(motor_sensor_temperature_celsius_count[5m]), 1)",
+          "legendFormat": "Avg Temp (°C)",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(motor_sensor_vibration_mms_sum[5m]) / clamp_min(rate(motor_sensor_vibration_mms_count[5m]), 1)",
+          "legendFormat": "Avg Vibration (mm/s)",
+          "refId": "B"
+        }
+      ]
+    }
+  ]
+}
